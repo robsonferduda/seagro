@@ -29,7 +29,8 @@ class BoletimRequest extends FormRequest
             'subtitulo' => 'nullable|max:255',
             'texto' => 'nullable',
             'pdf' => 'required|file|mimes:pdf|max:10240',
-            'imagem' => 'required|file|mimes:jpeg,jpg,png|max:5120',
+            'imagens' => 'required|array|min:1',
+            'imagens.*' => 'required|file|mimes:jpeg,jpg,png|max:5120',
             'audio' => 'nullable|file|mimes:mp3,wav,mpeg,mpga|max:20480'
         ];
     }
@@ -46,9 +47,11 @@ class BoletimRequest extends FormRequest
             'pdf.required' => 'Campo <strong>Arquivo PDF</strong> é obrigatório',
             'pdf.mimes' => 'Campo <strong>Arquivo PDF</strong> deve ser um arquivo PDF',
             'pdf.max' => 'Campo <strong>Arquivo PDF</strong> não pode ser maior que 10MB',
-            'imagem.required' => 'Campo <strong>Arquivo Imagem</strong> é obrigatório',
-            'imagem.mimes' => 'Campo <strong>Arquivo Imagem</strong> deve ser JPG, JPEG ou PNG',
-            'imagem.max' => 'Campo <strong>Arquivo Imagem</strong> não pode ser maior que 5MB',
+            'imagens.required' => 'Envie ao menos uma <strong>imagem</strong> do boletim',
+            'imagens.min' => 'Envie ao menos uma <strong>imagem</strong> do boletim',
+            'imagens.*.required' => 'Cada <strong>imagem</strong> do boletim é obrigatória',
+            'imagens.*.mimes' => 'Cada <strong>imagem</strong> deve ser JPG, JPEG ou PNG',
+            'imagens.*.max' => 'Cada <strong>imagem</strong> não pode ser maior que 5MB',
             'audio.mimes' => 'Campo <strong>Arquivo Áudio</strong> deve ser MP3 ou WAV',
             'audio.max' => 'Campo <strong>Arquivo Áudio</strong> não pode ser maior que 20MB'
         ];

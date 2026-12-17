@@ -15,19 +15,35 @@ class Boletim extends Model
     protected $fillable = ['id','titulo','subtitulo','texto','dt_publicacao','arquivo','imagem','audio','fl_publicacao','acessos','downloads'];
 
     /**
-     * Boletins antigos não têm o campo imagem preenchido; a imagem está só no HTML de texto.
+     * Nomes dos arquivos de imagem, na ordem em que aparecem na página do boletim.
+     * Boletins antigos podem ter a imagem só no HTML de texto.
      */
+    public function arquivosImagem(): array
+    {
+        $arquivos = [];
+
+        if ($this->texto && preg_match_all('/<img[^>]+src="([^"]+)"/i', $this->texto, $encontradas)) {
+            foreach ($encontradas[1] as $src) {
+                $caminho = parse_url($src, PHP_URL_PATH) ?: $src;
+                $nome = basename($caminho);
+                if ($nome !== '' && $nome !== '.' && $nome !== '..') {
+                    $arquivos[] = $nome;
+                }
+            }
+        }
+
+        if ($this->imagem && !in_array($this->imagem, $arquivos, true)) {
+            array_unshift($arquivos, $this->imagem);
+        }
+
+        return array_values(array_unique($arquivos));
+    }
+
     public function urlImagem()
     {
-        if ($this->imagem) {
-            return asset('boletim/' . $this->imagem);
-        }
+        $arquivos = $this->arquivosImagem();
 
-        if ($this->texto && preg_match('/<img[^>]+src="([^"]+)"/i', $this->texto, $m)) {
-            return $m[1];
-        }
-
-        return null;
+        return $arquivos ? asset('boletim/' . $arquivos[0]) : null;
     }
 
 }

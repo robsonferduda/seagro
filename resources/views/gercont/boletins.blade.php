@@ -325,7 +325,7 @@ $(document).ready(function () {
         var form = this;
         Swal.fire({
             title: 'Excluir boletim?',
-            html: '<strong>' + escapar($(form).data('titulo')) + '</strong><br><small>Os arquivos (PDF, imagem e áudio) serão removidos permanentemente.</small>',
+            html: '<strong>' + escapar($(form).data('titulo')) + '</strong><br><small>Os arquivos (PDF, imagens e áudio) serão removidos permanentemente.</small>',
             icon: 'warning',
             showCancelButton: true,
             confirmButtonColor: '#d33',

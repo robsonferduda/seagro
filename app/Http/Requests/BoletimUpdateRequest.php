@@ -29,7 +29,10 @@ class BoletimUpdateRequest extends FormRequest
             'subtitulo' => 'nullable|max:255',
             'texto' => 'nullable',
             'pdf' => 'nullable|file|mimes:pdf|max:10240',
-            'imagem' => 'nullable|file|mimes:jpeg,jpg,png|max:5120',
+            'imagens' => 'nullable|array',
+            'imagens.*' => 'file|mimes:jpeg,jpg,png|max:5120',
+            'imagens_manter' => 'nullable|array',
+            'imagens_manter.*' => 'string|max:100',
             'audio' => 'nullable|file|mimes:mp3,wav,mpeg,mpga|max:20480'
         ];
     }
@@ -45,8 +48,8 @@ class BoletimUpdateRequest extends FormRequest
             'subtitulo.max' => 'Campo <strong>Subtítulo</strong> deve ter no máximo 255 caracteres',
             'pdf.mimes' => 'Campo <strong>Arquivo PDF</strong> deve ser um arquivo PDF',
             'pdf.max' => 'Campo <strong>Arquivo PDF</strong> não pode ser maior que 10MB',
-            'imagem.mimes' => 'Campo <strong>Arquivo Imagem</strong> deve ser JPG, JPEG ou PNG',
-            'imagem.max' => 'Campo <strong>Arquivo Imagem</strong> não pode ser maior que 5MB',
+            'imagens.*.mimes' => 'Cada <strong>imagem</strong> deve ser JPG, JPEG ou PNG',
+            'imagens.*.max' => 'Cada <strong>imagem</strong> não pode ser maior que 5MB',
             'audio.mimes' => 'Campo <strong>Arquivo Áudio</strong> deve ser MP3 ou WAV',
             'audio.max' => 'Campo <strong>Arquivo Áudio</strong> não pode ser maior que 20MB'
         ];

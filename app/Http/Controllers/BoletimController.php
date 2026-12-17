@@ -47,7 +47,6 @@ class BoletimController extends Controller
 
     public function store(BoletimRequest $request)
     {
-        $imagem = $request->file('imagem');
         $pdf = $request->file('pdf');
         $audio = $request->file('audio');
 
@@ -55,38 +54,46 @@ class BoletimController extends Controller
 
         $nome_arquivo = 'boletim-'.$data;
 
-        $arquivo_imagem = $nome_arquivo.'.'.$imagem->getClientOriginalExtension();
         $arquivo_pdf = $nome_arquivo.'.'.$pdf->getClientOriginalExtension();
         $arquivo_audio = null;
 
-        // Salvar arquivos diretamente na pasta boletim
-        $request->file('pdf')->storeAs('', $arquivo_pdf, 'boletim');
-        $request->file('imagem')->storeAs('', $arquivo_imagem, 'boletim');
-        
+        $pdf->storeAs('', $arquivo_pdf, 'boletim');
+
         if ($audio) {
             $arquivo_audio = $nome_arquivo.'.'.$audio->getClientOriginalExtension();
-            $request->file('audio')->storeAs('', $arquivo_audio, 'boletim');
+            $audio->storeAs('', $arquivo_audio, 'boletim');
         }
 
-        // Criar boletim para obter o ID
         $boletim = Boletim::create([
             'titulo' => $request->titulo,
             'subtitulo' => $request->subtitulo,
             'dt_publicacao' => $data,
             'arquivo' => $arquivo_pdf,
-            'imagem' => $arquivo_imagem,
+            'imagem' => null,
             'audio' => $arquivo_audio,
             'fl_publicacao' => $request->has('fl_publicacao') ? 1 : 0,
             'acessos' => 0,
             'downloads' => 0
         ]);
 
-        // Gerar o campo texto automaticamente
-        $texto = '<p><a href="'.url('boletim/download/'.$boletim->id).'" class="forum-item-title">Clique aqui para baixar</a></p>'."\n";
-        $texto .= '<p><img src="'.url('boletim/'.$arquivo_imagem).'" width="100%"  alt=""></p>';
+        $imagens = $this->ordenarImagens(
+            $request,
+            [],
+            $this->salvarImagens($this->arquivosEnviados($request), $boletim->id)
+        );
 
-        // Atualizar com o texto gerado
-        $boletim->texto = $texto;
+        if (count($imagens) < 1) {
+            $this->excluirArquivo($arquivo_pdf);
+            $this->excluirArquivo($arquivo_audio);
+            $boletim->forceDelete();
+
+            return back()
+                ->withErrors(['imagens' => 'Envie ao menos uma imagem do boletim.'])
+                ->withInput();
+        }
+
+        $boletim->imagem = $imagens[0];
+        $boletim->texto = $this->montarTexto($boletim, $imagens);
         $boletim->save();
 
         Flash::success('<i class="fa fa-check"></i> Boletim cadastrado com sucesso');
@@ -102,7 +109,17 @@ class BoletimController extends Controller
     public function update(BoletimUpdateRequest $request, $id)
     {
         $boletim = Boletim::findOrFail($id);
-        
+
+        $imagensAtuais = $boletim->arquivosImagem();
+        $imagensMantidas = $this->imagensMantidas($request, $boletim);
+        $enviadas = $this->arquivosEnviados($request);
+
+        if (count($imagensMantidas) + count($enviadas) < 1) {
+            return back()
+                ->withErrors(['imagens' => 'O boletim precisa de ao menos uma imagem.'])
+                ->withInput();
+        }
+
         $data = implode('-', array_reverse(explode('/', $request->dt_publicacao)));
         $nome_arquivo = 'boletim-'.$data;
 
@@ -119,20 +136,8 @@ class BoletimController extends Controller
             $boletim->arquivo = $arquivo_pdf;
         }
 
-        // Atualizar Imagem se enviada
-        $imagem_atualizada = false;
-        if ($request->hasFile('imagem')) {
-            // Excluir arquivo antigo se existir
-            if ($boletim->imagem && file_exists(public_path('boletim/'.$boletim->imagem))) {
-                unlink(public_path('boletim/'.$boletim->imagem));
-            }
-            
-            $imagem = $request->file('imagem');
-            $arquivo_imagem = $nome_arquivo.'.'.$imagem->getClientOriginalExtension();
-            $imagem->storeAs('', $arquivo_imagem, 'boletim');
-            $boletim->imagem = $arquivo_imagem;
-            $imagem_atualizada = true;
-        }
+        $imagensNovas = $this->salvarImagens($enviadas, $boletim->id);
+        $imagens = $this->ordenarImagens($request, $imagensMantidas, $imagensNovas);
 
         // Atualizar Áudio se enviado
         if ($request->hasFile('audio')) {
@@ -153,11 +158,13 @@ class BoletimController extends Controller
         $boletim->dt_publicacao = $data;
         $boletim->fl_publicacao = $request->has('fl_publicacao') ? 1 : 0;
 
-        // Regenerar o campo texto se a imagem foi atualizada
-        if ($imagem_atualizada) {
-            $texto = '<p><a href="'.url('boletim/download/'.$boletim->id).'" class="forum-item-title">Clique aqui para baixar</a></p>'."\n";
-            $texto .= '<p><img src="'.url('boletim/'.$boletim->imagem).'" width="100%"  alt=""></p>';
-            $boletim->texto = $texto;
+        if ($imagens !== $imagensAtuais) {
+            foreach (array_diff($imagensAtuais, $imagensMantidas) as $nome) {
+                $this->excluirImagemSeExclusiva($nome, $boletim->id);
+            }
+
+            $boletim->imagem = $imagens[0];
+            $boletim->texto = $this->montarTexto($boletim, $imagens);
         }
 
         $boletim->save();
@@ -176,8 +183,8 @@ class BoletimController extends Controller
             unlink(public_path('boletim/'.$boletim->arquivo));
         }
 
-        if ($boletim->imagem && file_exists(public_path('boletim/'.$boletim->imagem))) {
-            unlink(public_path('boletim/'.$boletim->imagem));
+        foreach ($boletim->arquivosImagem() as $imagem) {
+            $this->excluirImagemSeExclusiva($imagem, $boletim->id);
         }
 
         if ($boletim->audio && file_exists(public_path('boletim/'.$boletim->audio))) {
@@ -190,5 +197,150 @@ class BoletimController extends Controller
         Flash::success('<i class="fa fa-check"></i> Boletim excluído com sucesso');
 
         return redirect('gercont/boletins');
+    }
+
+    private function arquivosEnviados(Request $request): array
+    {
+        $enviados = $request->file('imagens', []);
+
+        if ($enviados instanceof \Illuminate\Http\UploadedFile) {
+            $enviados = [$enviados];
+        }
+
+        if (!is_array($enviados)) {
+            return [];
+        }
+
+        return array_values(array_filter($enviados, function ($arquivo) {
+            return $arquivo instanceof \Illuminate\Http\UploadedFile && $arquivo->isValid();
+        }));
+    }
+
+    private function imagensMantidas(Request $request, Boletim $boletim): array
+    {
+        $atuais = $boletim->arquivosImagem();
+
+        if (!$request->boolean('imagens_controle')) {
+            return $atuais;
+        }
+
+        $mantidas = [];
+
+        foreach ((array) $request->input('imagens_manter', []) as $nome) {
+            $nome = basename((string) $nome);
+            if ($nome !== '' && in_array($nome, $atuais, true) && !in_array($nome, $mantidas, true)) {
+                $mantidas[] = $nome;
+            }
+        }
+
+        return $mantidas;
+    }
+
+    private function salvarImagens(array $arquivos, int $boletimId): array
+    {
+        $salvos = [];
+        $indice = 1;
+
+        foreach ($arquivos as $arquivo) {
+            $extensao = strtolower($arquivo->getClientOriginalExtension());
+            if (!in_array($extensao, ['jpg', 'jpeg', 'png'], true)) {
+                $extensao = 'jpg';
+            }
+
+            do {
+                $nome = 'boletim-'.$boletimId.'-'.$indice.'.'.$extensao;
+                $indice++;
+            } while (is_file(public_path('boletim/'.$nome)));
+
+            $arquivo->storeAs('', $nome, 'boletim');
+            $salvos[] = $nome;
+        }
+
+        return $salvos;
+    }
+
+    private function ordenarImagens(Request $request, array $mantidas, array $novas): array
+    {
+        $ordem = $request->input('imagens_ordem', []);
+        $base = array_merge($mantidas, $novas);
+
+        if (!is_array($ordem) || count($ordem) === 0) {
+            return $base;
+        }
+
+        $resultado = [];
+
+        foreach ($ordem as $item) {
+            $item = (string) $item;
+
+            if (strpos($item, 'atual:') === 0) {
+                $nome = basename(substr($item, 6));
+                if (in_array($nome, $mantidas, true) && !in_array($nome, $resultado, true)) {
+                    $resultado[] = $nome;
+                }
+                continue;
+            }
+
+            if (preg_match('/^nova:(\d+)$/', $item, $encontrado)) {
+                $indice = (int) $encontrado[1];
+                if (isset($novas[$indice]) && !in_array($novas[$indice], $resultado, true)) {
+                    $resultado[] = $novas[$indice];
+                }
+            }
+        }
+
+        foreach ($base as $nome) {
+            if (!in_array($nome, $resultado, true)) {
+                $resultado[] = $nome;
+            }
+        }
+
+        return $resultado;
+    }
+
+    private function montarTexto(Boletim $boletim, array $imagens): string
+    {
+        $texto = '<p><a href="'.url('boletim/download/'.$boletim->id).'" class="forum-item-title">Clique aqui para baixar</a></p>'."\n";
+
+        foreach ($imagens as $arquivo) {
+            $texto .= '<p><img src="'.url('boletim/'.$arquivo).'" width="100%"  alt=""></p>'."\n";
+        }
+
+        return $texto;
+    }
+
+    private function excluirArquivo(?string $nome): void
+    {
+        if (!$nome) {
+            return;
+        }
+
+        $caminho = public_path('boletim/'.basename($nome));
+        if (is_file($caminho)) {
+            unlink($caminho);
+        }
+    }
+
+    /**
+     * Não apaga o arquivo quando outro boletim ainda aponta para o mesmo nome.
+     * Cadastros antigos usavam só a data no nome e podem compartilhar a imagem.
+     */
+    private function excluirImagemSeExclusiva(string $nome, int $excetoId): void
+    {
+        $nome = basename($nome);
+        if ($nome === '' || $nome === '.' || $nome === '..') {
+            return;
+        }
+
+        $usada = Boletim::where('id', '!=', $excetoId)
+            ->where(function ($query) use ($nome) {
+                $query->where('imagem', $nome)
+                    ->orWhere('texto', 'like', '%/'.$nome.'"%');
+            })
+            ->exists();
+
+        if (!$usada) {
+            $this->excluirArquivo($nome);
+        }
     }
 }

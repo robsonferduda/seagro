@@ -10,7 +10,7 @@
     <div class="nf-hero">
         <div>
             <h3><i class="fa fa-files-o"></i> Novo boletim</h3>
-            <p>Envie o PDF e a imagem do boletim; a página de download é montada automaticamente.</p>
+            <p>Envie o PDF e quantas imagens o boletim precisar; a página de download é montada automaticamente.</p>
         </div>
         <div class="d-flex flex-wrap" style="gap:0.4rem;">
             <a href="{{ url('gercont/boletins') }}" class="btn btn-sm btn-light"><i class="fa fa-arrow-left"></i> Voltar</a>

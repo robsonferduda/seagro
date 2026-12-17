@@ -1,7 +1,7 @@
 @php
     $editando = isset($boletim) && $boletim->exists;
     $dataAtual = $editando && $boletim->dt_publicacao ? date('d/m/Y', strtotime($boletim->dt_publicacao)) : date('d/m/Y');
-    $imagemAtual = $editando ? $boletim->urlImagem() : null;
+    $imagensAtuais = $editando ? $boletim->arquivosImagem() : [];
     $pdfAtual = $editando && $boletim->arquivo ? asset('boletim/' . $boletim->arquivo) : null;
     $audioAtual = $editando && $boletim->audio ? asset('boletim/' . $boletim->audio) : null;
 @endphp
@@ -72,9 +72,50 @@
 
             <p class="nf-hint mb-0">
                 <i class="fa fa-info-circle"></i>
-                Os arquivos são salvos como <code>boletim-AAAA-MM-DD</code> a partir da data de publicação, e a página do boletim
-                (link de download + imagem) é gerada automaticamente.
+                PDF e áudio são salvos como <code>boletim-AAAA-MM-DD</code>. A página do boletim, com o link de download e as imagens, é gerada automaticamente.
             </p>
+        </div>
+
+        <div class="nf-panel" id="zona-imagens">
+            <div class="nf-panel-title">
+                <span>Imagens do boletim @unless($editando)<span class="text-danger">*</span>@endunless</span>
+                <small class="text-muted text-normal">Quantas forem necessárias</small>
+            </div>
+
+            <div class="bl-imagens" id="imagens-lista">
+                @foreach($imagensAtuais as $arquivo)
+                    <div class="bl-img-card" data-tipo="atual">
+                        <img src="{{ asset('boletim/' . $arquivo) }}" alt="{{ $arquivo }}">
+                        <span class="bl-img-ordem"></span>
+                        <div class="bl-img-acoes">
+                            <button type="button" class="bl-img-mover" data-dir="-1" title="Mover para a esquerda"><i class="fa fa-arrow-left"></i></button>
+                            <button type="button" class="bl-img-mover" data-dir="1" title="Mover para a direita"><i class="fa fa-arrow-right"></i></button>
+                            <button type="button" class="bl-img-remover" title="Remover esta imagem"><i class="fa fa-times"></i></button>
+                        </div>
+                        <input type="hidden" name="imagens_manter[]" value="{{ $arquivo }}">
+                    </div>
+                @endforeach
+            </div>
+
+            <div id="capa-empty" class="nf-capa-empty" style="{{ count($imagensAtuais) ? 'display:none;' : '' }}">
+                <i class="fa fa-cloud-upload"></i>
+                Arraste as imagens ou clique em adicionar<br>
+                <small>JPG ou PNG · até 5MB cada · a ordem daqui é a ordem na página</small>
+            </div>
+
+            <label class="bl-img-adicionar" for="imagens">
+                <i class="fa fa-plus"></i> Adicionar imagens
+            </label>
+            <input type="file" name="imagens[]" id="imagens" class="bl-img-input" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple>
+            @if($editando)
+                <input type="hidden" name="imagens_controle" value="1">
+            @endif
+            @error('imagens') <small class="text-danger d-block mt-1">{!! $message !!}</small> @enderror
+            @foreach($errors->get('imagens.*') as $mensagens)
+                @foreach($mensagens as $mensagem)
+                    <small class="text-danger d-block mt-1">{!! $mensagem !!}</small>
+                @endforeach
+            @endforeach
         </div>
     </div>
 
@@ -93,24 +134,6 @@
                 <span>Publicar<small>Visível na lista de boletins do site</small></span>
                 <input type="checkbox" name="fl_publicacao" value="1" {{ old('fl_publicacao', $editando ? $boletim->fl_publicacao : 1) ? 'checked' : '' }}>
             </label>
-        </div>
-
-        <div class="nf-panel nf-panel-side">
-            <div class="nf-panel-title">Imagem do boletim @unless($editando)<span class="text-danger">*</span>@endunless</div>
-            <div class="nf-capa-box bl-capa-box">
-                <img id="preview-image" src="{{ $imagemAtual }}" alt="" class="bl-capa-preview" style="{{ $imagemAtual ? '' : 'display:none;' }}"
-                     onerror="if (!this.src.startsWith('data:')) { this.style.display='none'; document.getElementById('capa-empty').style.display=''; }">
-                <div id="capa-empty" class="nf-capa-empty" style="{{ $imagemAtual ? 'display:none;' : '' }}">
-                    <i class="fa fa-cloud-upload"></i>
-                    JPG ou PNG · até 5MB<br>
-                    <small>Exibida na página do boletim</small>
-                </div>
-                <div class="custom-file text-left">
-                    <input type="file" name="imagem" class="custom-file-input" id="imagem" accept=".jpg,.jpeg,.png,image/jpeg,image/png" {{ $editando ? '' : 'required' }}>
-                    <label class="custom-file-label" for="imagem">{{ $imagemAtual ? 'Substituir imagem' : 'Selecionar imagem' }}</label>
-                </div>
-                @error('imagem') <small class="text-danger d-block mt-1">{!! $message !!}</small> @enderror
-            </div>
         </div>
 
         @if($editando)

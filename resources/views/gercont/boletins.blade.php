@@ -114,7 +114,7 @@
 
                         <div class="bl-acoes">
                             <a href="{{ route('boletim.edit', $boletim->id) }}" class="btn btn-sm btn-info"><i class="fa fa-pencil"></i> Editar</a>
-                            <a href="{{ url('boletim/detalhes', $boletim->dt_publicacao) }}" target="_blank" rel="noopener" class="btn btn-sm btn-default" title="Ver no site"><i class="fa fa-external-link"></i></a>
+                            <a href="{{ url('boletim/detalhes', $boletim->id) }}" target="_blank" rel="noopener" class="btn btn-sm btn-default" title="Ver no site"><i class="fa fa-external-link"></i></a>
                             <a href="{{ url('boletim/publicacao/atualizar', $boletim->id) }}"
                                class="btn btn-sm {{ $boletim->fl_publicacao ? 'btn-warning btn-ocultar' : 'btn-success' }}"
                                data-titulo="{{ $boletim->titulo }}"

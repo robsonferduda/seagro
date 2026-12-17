@@ -100,9 +100,18 @@ class PaginaController extends Controller
         return view('atualizacao-cadastro');
     }
     
-    public function getBoletim($data)
-    {        
-        $boletim = Boletim::where('dt_publicacao', $data)->first();
+    public function getBoletim($chave)
+    {
+        if (preg_match('/^\d+$/', (string) $chave)) {
+            $boletim = Boletim::find($chave);
+        } else {
+            $boletim = Boletim::where('dt_publicacao', $chave)->orderByDesc('id')->first();
+        }
+
+        if (!$boletim) {
+            abort(404);
+        }
+
         $boletim->acessos = $boletim->acessos + 1;
         $boletim->save();
 

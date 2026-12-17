@@ -14,7 +14,7 @@
         </div>
         <div class="d-flex flex-wrap" style="gap:0.4rem;">
             <a href="{{ url('gercont/boletins') }}" class="btn btn-sm btn-light"><i class="fa fa-arrow-left"></i> Voltar</a>
-            <a href="{{ url('boletim/detalhes', $boletim->dt_publicacao) }}" target="_blank" class="btn btn-sm btn-info"><i class="fa fa-external-link"></i> Ver no site</a>
+            <a href="{{ url('boletim/detalhes', $boletim->id) }}" target="_blank" class="btn btn-sm btn-info"><i class="fa fa-external-link"></i> Ver no site</a>
         </div>
     </div>
 

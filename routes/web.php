@@ -24,21 +24,32 @@ Route::get('gercont/eventos','App\Http\Controllers\ConteudoController@eventos');
 Route::get('gercont/oportunidades','App\Http\Controllers\OportunidadeController@lista');
 Route::get('gercont/publicacoes','App\Http\Controllers\PublicacaoController@lista');
 Route::get('gercont/galeria','App\Http\Controllers\GaleriaController@index');
-Route::get('gercont/menus','App\Http\Controllers\ConteudoController@menus');
+Route::get('gercont/menus','App\Http\Controllers\MenuAdminController@index');
 Route::get('gercont/associados','App\Http\Controllers\AssociadoAdminController@index');
+
+Route::get('menu-admin/create','App\Http\Controllers\MenuAdminController@create');
+Route::post('menu-admin','App\Http\Controllers\MenuAdminController@store');
+Route::get('menu-admin/{id}/edit','App\Http\Controllers\MenuAdminController@edit');
+Route::post('menu-admin/{id}','App\Http\Controllers\MenuAdminController@update');
+Route::get('menu-admin/{id}/toggle-ativo','App\Http\Controllers\MenuAdminController@toggleAtivo');
+Route::post('menu-admin/{id}/destroy','App\Http\Controllers\MenuAdminController@destroy');
 
 Route::get('associado-admin/create','App\Http\Controllers\AssociadoAdminController@create');
 Route::post('associado-admin','App\Http\Controllers\AssociadoAdminController@store');
 Route::get('associado-admin/{id}/edit','App\Http\Controllers\AssociadoAdminController@edit');
+Route::get('associado-admin/{id}/foto','App\Http\Controllers\AssociadoAdminController@foto');
 Route::post('associado-admin/{id}','App\Http\Controllers\AssociadoAdminController@update');
 Route::post('associado-admin/{id}/toggle-ativo','App\Http\Controllers\AssociadoAdminController@toggleAtivo');
 Route::post('associado-admin/{id}/enviar-acesso','App\Http\Controllers\AssociadoAdminController@enviarAcesso');
 Route::post('associado-admin/{id}/destroy','App\Http\Controllers\AssociadoAdminController@destroy');
 
+Route::get('cidades/{uf}','App\Http\Controllers\CidadeController@porUf')->where('uf', '[A-Za-z]{2}');
+
 Route::prefix('associado')->name('associado.')->group(function () {
     Route::get('/','App\Http\Controllers\AssociadoAreaController@index')->name('area');
     Route::get('meus-dados','App\Http\Controllers\AssociadoAreaController@meusDados')->name('dados');
     Route::post('meus-dados','App\Http\Controllers\AssociadoAreaController@atualizarDados')->name('dados.salvar');
+    Route::get('foto','App\Http\Controllers\AssociadoAreaController@foto')->name('foto');
     Route::post('alterar-senha','App\Http\Controllers\AssociadoAreaController@alterarSenha')->name('senha.alterar');
 
     Route::get('entrar','App\Http\Controllers\AssociadoAuthController@loginForm')->name('login');
